@@ -21,13 +21,47 @@ def is_allocation_feasible(
     """
     Determine whether a set of resource requests can be satisfied given limited capacities.
 
+    Feasible means: for every resource, the sum of all requested amounts does not exceed
+    the available capacity, and all capacities/requests are valid (non-negative, numeric,
+    and requests do not reference unknown resources).
+
     Args:
-        resources : Dict[str, Number], Mapping from resource name to total available capacity.
-        requests : List[Dict[str, Number]], List of requests. Each request is a mapping from resource name to the amount required.
+        resources: Mapping from resource name to total available capacity (non-negative).
+        requests: List of requests; each request maps resource name to amount required (non-negative).
 
     Returns:
         True if the allocation is feasible, False otherwise.
-
     """
-    # TODO: Implement this function
-    raise NotImplementedError("suggest_slots function has not been implemented yet")
+    # Basic validation of resources
+    for rname, cap in resources.items():
+        if not isinstance(rname, str):
+            return False
+        if not isinstance(cap, (int, float)):
+            return False
+        if cap < 0:
+            return False
+
+    totals: Dict[str, float] = {r: 0.0 for r in resources}
+
+    # Validate and accumulate requests
+    for req in requests:
+        if not isinstance(req, dict):
+            return False
+
+        for rname, amount in req.items():
+            # Unknown resource requested => infeasible
+            if rname not in resources:
+                return False
+
+            if not isinstance(amount, (int, float)):
+                return False
+            if amount < 0:
+                return False
+
+            totals[rname] += float(amount)
+
+            # Early exit if we exceed capacity
+            if totals[rname] > float(resources[rname]):
+                return False
+
+    return True
